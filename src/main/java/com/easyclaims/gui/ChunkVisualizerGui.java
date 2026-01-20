@@ -1,6 +1,7 @@
 package com.easyclaims.gui;
 
 import com.easyclaims.data.ClaimStorage;
+import com.easyclaims.integration.OrbisGuardHook;
 import com.easyclaims.managers.ClaimManager;
 import static com.easyclaims.util.ChunkUtil.CHUNK_SIZE;
 import com.hypixel.hytale.codec.Codec;
@@ -35,6 +36,7 @@ public class ChunkVisualizerGui extends InteractiveCustomUIPage<ChunkVisualizerG
     private static final Color WILDERNESS_COLOR = new Color(0, 170, 0, 34);
     private static final Color OWN_CLAIM_COLOR = new Color(85, 255, 255, 128);
     private static final Color OTHER_CLAIM_COLOR = new Color(255, 85, 85, 128);
+    private static final Color ORBISGUARD_COLOR = new Color(128, 0, 128, 128);
     private static final String GOLD_COLOR = "#93844c";
 
     private final int centerChunkX;
@@ -81,7 +83,14 @@ public class ChunkVisualizerGui extends InteractiveCustomUIPage<ChunkVisualizerG
         int chunkZ = Integer.parseInt(actions[2]);
 
         if (button.equals("LeftClick")) {
-            // Try to claim the chunk
+            if (OrbisGuardHook.isProtected(worldName, chunkX, chunkZ)) {
+                player.sendMessage(Message.raw(OrbisGuardHook.getDenialMessage()).color(new Color(255, 85, 85)));
+                UICommandBuilder commandBuilder = new UICommandBuilder();
+                UIEventBuilder eventBuilder = new UIEventBuilder();
+                this.build(ref, commandBuilder, eventBuilder, store);
+                this.sendUpdate(commandBuilder, eventBuilder, true);
+                return;
+            }
             UUID existingOwner = claimStorage.getClaimOwner(worldName, chunkX, chunkZ);
             if (existingOwner == null) {
                 // Convert chunk coords to block coords (center of chunk)
